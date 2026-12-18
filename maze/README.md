@@ -1,5 +1,7 @@
 # World-Model Observer · 智能体意图预测与反事实世界模型仿真
 
+> 本目录是 [sequence-world-model](../README.zh-CN.md) 仓库的迷宫部分。
+
 观测一个**外部**导航智能体 → 预测它下一步的意图（动作概率分布）→ 用动力学世界模型推演"它照自己意图走会怎样" → 强行替换动作做**反事实**对比两条未来。
 
 **定位护栏（独立性检验）**：本仓库是一个独立研究装置，不依赖、不服务任何上层产品。把任何外部项目删掉，本仓库的问题、数据、模型、指标、演示依然完整成立。模型不为"我"做规划，只为"第三方"回答"它要干什么、干了会怎样"——与 Dreamer 式自主规划、MPC 式自选动作均不同。
@@ -12,12 +14,14 @@
 
 ```bash
 # 1. 数据（v2 为主实验；v0/v1 保留为确定性上界对照）
-python3 data/rollout.py                 # 生成 train/val/test_v2.npz + episodes.csv
+python3 data/rollout.py --split train --episodes 600 --out data/train_v2 --slip-forward 0.10 --slip-turn 0.05
+python3 data/rollout.py --split val   --episodes 60  --out data/val_v2   --slip-forward 0.10 --slip-turn 0.05
+python3 data/rollout.py --split test  --episodes 80  --out data/test_v2  --slip-forward 0.10 --slip-turn 0.05
 # 2. 训练
 python3 train/train_intent.py           # 意图模型（full / nohist 两变体）
 python3 train/train_dynamics.py         # 动力学世界模型
 # 3. 评估（全部 csv 落盘，图由 csv 自动生成）
-python3 eval/rule_baseline.py
+python3 eval/rule_baseline.py --version v2
 python3 eval/calibration.py
 python3 eval/counterfactual.py
 python3 eval/collision_analysis.py
@@ -32,14 +36,7 @@ python3 predict_batch.py --n 10         # 批量 N 组 + 十联图 + csv
 python3 export_demo.py                  # 生成 demo/demo.json 与 demo/世界模型演示.html
 ```
 
-桌面演示（Windows，Tauri2 静态前端，免 vite 构建）：
-
-```powershell
-cd C:\Users\29507\Doubao\wm-demo
-$env:CARGO_HOME="$PWD\.cargo-home"   # 必须：默认 cargo 缓存有大小写冲突残留且沙箱外不可删
-npm install
-npm run tauri dev
-```
+演示：本目录带一个单文件离线 HTML 演示 `demo/世界模型演示.html`（数据内联，浏览器直接打开），由 `export_demo.py` 生成；早期本地的 Tauri 桌面壳未随仓库发布。
 
 ---
 
@@ -115,4 +112,4 @@ v0/v1/v2 数据与产物全部保留、文件名带版本号；所有数字 csv�
 
 ## License
 
-MIT（暂定，公开发布前确认）。
+MIT。见上级目录 `../LICENSE`。

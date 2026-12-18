@@ -4,6 +4,8 @@ A behavior-sequence world model built on two small symbolic environments (an 11�
 
 This is **not** a product and **not** a new method. It is a reproducible record of where sequence prediction breaks, published because those failures are rarely written down.
 
+**Author:** Shu Zijian (舒子健) · GitHub [@zijian-shu](https://github.com/zijian-shu) · [中文说明](README.zh-CN.md)
+
 ---
 
 ## TL;DR
@@ -69,24 +71,38 @@ A warning system that emits one answer is not a warning system. The distribution
 ## 3. Reproduce
 
 ```bash
-# maze
+# maze (run from maze/)
 cd maze
-python data/rollout.py          # regenerate episodes
-python train/train_intent.py    # intent model
-python train/train_dynamics.py  # one-step dynamics
-python eval/run_eval.py         # all eval tables in eval/*.csv
-python export_demo.py           # rebuild the demo payload
+# optional: regenerate the v2 episodes (600 / 60 / 80 episodes; slip 0.10 / 0.05)
+python data/rollout.py --split train --episodes 600 --out data/train_v2 --slip-forward 0.10 --slip-turn 0.05
+python data/rollout.py --split val   --episodes 60  --out data/val_v2   --slip-forward 0.10 --slip-turn 0.05
+python data/rollout.py --split test  --episodes 80  --out data/test_v2  --slip-forward 0.10 --slip-turn 0.05
+python train/train_intent.py      # intent model (full / nohist)
+python train/train_dynamics.py    # one-step dynamics + multi-step drift
+python eval/rule_baseline.py --version v2
+python eval/calibration.py --version v2
+python eval/counterfactual.py
+python eval/collision_analysis.py
+python eval/baselines.py
+python eval/threshold_sweep.py
+python export_demo.py             # rebuild demo/demo.json + demo/世界模型演示.html
 
-# network
+# network (run from cyber/)
 cd ../cyber
-python data/rollout.py
-python train/train_intent.py
+python data/rollout.py --split train --episodes 200 --out data/train_v2 --v2
+python data/rollout.py --split val   --episodes 60  --out data/val_v2   --v2
+python data/rollout.py --split test  --episodes 60  --out data/test_v2  --v2
+python train/train_intent.py --version 2 && python train/train_intent.py --version 0
+python train/train_dynamics.py --version 2 && python train/train_dynamics.py --version 0
 python eval/run_eval.py
+python figures/plot_all.py
 ```
 
-Dependencies: Python 3.10+, PyTorch, NumPy, pandas. No GPU required — every experiment in this repository runs on a laptop CPU in minutes.
+Each directory's own `README.md` (`maze/README.md`, `cyber/README.md`) lists every script and the per-directory details.
 
-Checkpoints (`checkpoints/*.pt`) and rollout tensors (`data/*.npz`) are committed so that `eval/` can be re-run without retraining. If you prefer a clean rebuild, delete them and run the training scripts.
+Dependencies: Python 3.10+, PyTorch, NumPy, pandas, matplotlib. No GPU required — every experiment in this repository runs on a laptop CPU in minutes.
+
+Checkpoints (`checkpoints/*.pt`) and rollout tensors (`data/*.npz`) are committed so that `eval/` can be re-run without retraining. If you prefer a clean rebuild, delete them and run the rollouts and training scripts above.
 
 ---
 
