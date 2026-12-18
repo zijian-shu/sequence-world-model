@@ -1,0 +1,6 @@
+split,style,feat_l2,detect_acc,success_acc,nextact_acc
+test_v0,scripted,0.7412,1.0,1.0,0.7759
+test_v0,greedy,0.9359,1.0,1.0,0.8
+test_v0,careless,0.7288,1.0,1.0,0.6331
+test_v0,noisy,0.6925,1.0,1.0,0.2965
+test_v0,ALL,0.7428,1.0,1.0,0.5416

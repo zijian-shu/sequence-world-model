@@ -1,0 +1,13 @@
+split,style,n,top1
+train_v0,shortest,490,0.9939
+train_v0,greedy,2023,0.4162
+train_v0,careless,649,0.8505
+train_v0,explorer,2394,0.5071
+val_v0,shortest,126,0.9921
+val_v0,greedy,582,0.4777
+val_v0,careless,143,0.8671
+val_v0,explorer,523,0.5507
+test_v0,shortest,245,0.9878
+test_v0,greedy,975,0.5015
+test_v0,careless,379,0.847
+test_v0,explorer,1076,0.5093

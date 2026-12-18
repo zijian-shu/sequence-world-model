@@ -1,0 +1,11 @@
+metric,value
+collision_precision,0.2424
+collision_recall,0.0727
+collision_f1,0.1119
+collision_TP,8
+collision_FP,25
+collision_FN,102
+mean_endpoint_divergence,0.5914
+mean_steps_to_goal_diff,0.4325
+n_points,1200
+horizon,6

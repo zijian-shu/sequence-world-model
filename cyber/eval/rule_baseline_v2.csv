@@ -1,0 +1,6 @@
+split,style,rule_pb_top1,rule_gr_top1
+test_v2,scripted,0.777,0.5683
+test_v2,greedy,0.6341,1.0
+test_v2,careless,0.6846,0.5101
+test_v2,noisy,0.3779,0.2995
+test_v2,ALL,0.586,0.5145

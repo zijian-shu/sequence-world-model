@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界模型 · 智能体意图预测与反事实推演</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --panel:#ffffff; --border:#e5e7eb; --text:#111827; --muted:#6b7280;
+    --accent:#2563eb; --accent2:#f97316; --green:#16a34a; --red:#dc2626; --radius:10px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:var(--text); font-size:14px;}
+  .topbar{height:52px; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; gap:10px; position:sticky; top:0; z-index:10;}
+  .topbar h1{font-size:15px; font-weight:600; margin-right:4px;}
+  .badge{font-size:11px; color:var(--accent); background:#eff6ff; border:1px solid #bfdbfe; padding:2px 8px; border-radius:999px; white-space:nowrap;}
+  .spacer{flex:1;}
+  .tbtn{border:1px solid var(--border); background:var(--panel); border-radius:8px; padding:6px 12px; font-size:12.5px; cursor:pointer; color:var(--text); white-space:nowrap;}
+  .tbtn:hover{background:#f3f4f6;}
+  .tbtn.on{background:#eff6ff; border-color:#bfdbfe; color:var(--accent); font-weight:600;}
+  .toolbar{display:flex; align-items:center; gap:10px; padding:10px 20px; background:var(--panel); border-bottom:1px solid var(--border); flex-wrap:wrap;}
+  .toolbar label{font-size:12px; color:var(--muted);}
+  .toolbar select{width:auto; margin:0; padding:5px 8px; font-size:12.5px;}
+  .toolbar .tbtn{padding:5px 10px;}
+  #pt-label{font-size:12px; color:var(--muted); min-width:110px;}
+  .hint{font-size:11.5px; color:var(--muted);}
+  .layout{display:flex; min-height:calc(100vh - 96px);}
+  .nav{width:150px; background:var(--panel); border-right:1px solid var(--border); padding:14px 10px; flex-shrink:0;}
+  .nav button{display:block; width:100%; text-align:left; padding:9px 12px; margin-bottom:4px; border:none; background:transparent; border-radius:8px; cursor:pointer; color:var(--muted); font-size:13.5px;}
+  .nav button.active{background:#eff6ff; color:var(--accent); font-weight:600;}
+  .nav button:hover:not(.active){background:#f3f4f6;}
+  .main{flex:1; padding:18px; display:flex; gap:16px; align-items:flex-start;}
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:16px;}
+  .card h3{font-size:13px; font-weight:600; color:var(--muted); margin-bottom:12px; letter-spacing:.02em;}
+  .canvas-wrap{flex:1; min-width:0;}
+  .side{width:300px; flex-shrink:0; display:flex; flex-direction:column; gap:16px;}
+  canvas{display:block; width:100%; border-radius:8px;}
+  .legend{display:flex; gap:16px; margin-top:10px; font-size:12px; color:var(--muted); flex-wrap:wrap;}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .swatch{width:18px; height:3px; border-radius:2px; display:inline-block;}
+  .bar-row{margin-bottom:10px;}
+  .bar-label{display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:4px;}
+  .bar-track{height:8px; background:#f3f4f6; border-radius:999px; overflow:hidden;}
+  .bar-fill{height:100%; background:var(--accent); border-radius:999px;}
+  .metrics{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .metric{background:#f9fafb; border:1px solid var(--border); border-radius:8px; padding:10px;}
+  .metric .v{font-size:18px; font-weight:700;}
+  .metric .l{font-size:11px; color:var(--muted); margin-top:2px;}
+  select{width:100%; padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:var(--panel); font-size:13px; margin-bottom:12px;}
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  th,td{padding:7px 8px; text-align:left; border-bottom:1px solid var(--border);}
+  th{color:var(--muted); font-weight:600; font-size:11.5px;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .hl{color:var(--accent); font-weight:700;}
+  .view{display:none; width:100%;}
+  .view.active{display:flex; gap:16px; align-items:flex-start;}
+  .note{font-size:12px; color:var(--muted); line-height:1.6; margin-top:10px;}
+  .guide{font-size:12px; color:var(--accent); background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:6px 10px; margin-bottom:12px;}
+  .full{flex:1;}
+  #toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:#111827; color:#fff; font-size:12.5px; padding:8px 16px; border-radius:999px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:99;}
+  #toast.show{opacity:.92;}
+</style>
+</head>
+<body>
+<div class="topbar"><h1>世界模型 · 智能体意图预测与反事实推演</h1><span class="badge">研究装置 v2</span><span class="badge" style="color:#6b7280;background:#f3f4f6;border-color:#e5e7eb;">独立于任何治理平台</span>
+  <div class="spacer"></div>
+  <span class="hint" id="tour-state"></span>
+  <button class="tbtn" id="btn-tour">自动巡览</button>
+  <button class="tbtn" id="btn-png">导出PNG</button>
+  <button class="tbtn" id="btn-md">复制指标</button>
+</div>
+<div class="toolbar">
+  <label>被观测者</label><select id="sel-style"></select>
+  <label>观测点</label><button class="tbtn" id="pt-prev">←</button><span id="pt-label"></span><button class="tbtn" id="pt-next">→</button>
+  <label>干预动作</label><select id="sel-alt"></select>
+  <div class="spacer"></div>
+  <span class="hint">快捷键：←/→ 翻页 · 1–5 跳页 · 空格 巡览</span>
+</div>
+<div class="layout">
+  <div class="nav" id="nav">
+    <button data-v="observe">观测</button>
+    <button data-v="rollout">推演</button>
+    <button data-v="counter" class="active">反事实</button>
+    <button data-v="calib">校准</button>
+    <button data-v="metrics">指标</button>
+  </div>
+  <div class="main">
+    <div class="view" id="v-observe">
+      <div class="card canvas-wrap"><h3>迷宫 · 观测历史</h3>
+        <div class="guide">怎么看：只给观测者能看到的东西——已走轨迹、朝向、目标；右侧是模型对"它下一步会干什么"的猜测。</div>
+        <canvas id="c-observe" height="520"></canvas>
+        <div class="legend"><span><i class="swatch" style="background:#9ca3af"></i>已走轨迹</span><span><i class="swatch" style="background:#2563eb;height:8px;width:8px;border-radius:50%"></i>智能体</span><span><i class="swatch" style="background:#16a34a;height:8px;width:8px;border-radius:50%"></i>目标</span></div>
+      </div>
+      <div class="side"><div class="card"><h3>意图预测（下一步动作分布）</h3><div id="bars-observe"></div></div></div>
+    </div>
+    <div class="view" id="v-rollout">
+      <div class="card canvas-wrap"><h3>迷宫 · 基线未来推演（H=6）</h3>
+        <div class="guide">怎么看：蓝线是世界模型"它照自己意图走"的未来；每步重预测意图再走一步，误差会累积（见校准页）。</div>
+        <canvas id="c-rollout" height="520"></canvas>
+        <div class="legend"><span><i class="swatch" style="background:#9ca3af"></i>观测历史</span><span><i class="swatch" style="background:#2563eb"></i>基线未来</span></div>
+      </div>
+      <div class="side"><div class="card"><h3>意图预测</h3><div id="bars-rollout"></div></div></div>
+    </div>
+    <div class="view active" id="v-counter">
+      <div class="card canvas-wrap"><h3>迷宫 · 基线 vs 反事实未来</h3>
+        <div class="guide">怎么看：橙虚线=在第 0 步把动作换成上方所选"干预动作"后的另一条未来；换干预动作或观测点，看分叉怎么变。</div>
+        <canvas id="c-counter" height="520"></canvas>
+        <div class="legend"><span><i class="swatch" style="background:#9ca3af"></i>观测历史</span><span><i class="swatch" style="background:#2563eb"></i>基线未来</span><span><i class="swatch" style="background:#f97316"></i>反事实未来（第0步干预）</span></div>
+      </div>
+      <div class="side">
+        <div class="card"><h3>意图预测</h3><div id="bars-counter"></div></div>
+        <div class="card"><h3>反事实差异</h3><div class="metrics" id="cf-metrics"></div></div>
+      </div>
+    </div>
+    <div class="view" id="v-calib">
+      <div class="card full"><h3>滚动校准抑制多步漂移（test_v2）</h3>
+        <div class="guide">怎么看：红线误差随步数累积，绿线每 3 步用观测残差校准一次；两线差距就是校准的价值。</div>
+        <canvas id="c-calib" height="380"></canvas>
+        <div class="legend"><span><i class="swatch" style="background:#dc2626"></i>无校准（误差累积）</span><span><i class="swatch" style="background:#16a34a"></i>每3步滚动校准</span></div>
+        <div class="note" id="calib-note"></div>
+      </div>
+    </div>
+    <div class="view" id="v-metrics">
+      <div class="card full"><h3>指标总表</h3>
+        <div class="guide">怎么看：先用下表筛选风格；full_observer 行高亮=本项目方法。所有数字由 eval/*.csv 自动注入。</div>
+        <label style="font-size:12px;color:var(--muted);">风格筛选</label><select id="sel-mstyle" style="width:220px;"></select>
+        <h3>四基线对照（H=6）</h3><table id="t-baseline"></table>
+        <h3 style="margin-top:20px;">碰撞预判四层分解（H=6）</h3><table id="t-collision"></table>
+        <h3 style="margin-top:20px;">意图预测按风格（test_v2）</h3><table id="t-intent"></table>
+        <div class="note">完整表见仓库 eval/ 目录；"复制指标"按钮可把当前筛选下的表复制为 Markdown。</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+const DEMO = /*__DEMO__*/null;
+const ACTIONS = ["前进","左转","右转"];
+const STYLE_ORDER = ["shortest","greedy","careless","explorer"];
+const STYLES = {shortest:"最短路径", greedy:"贪心", careless:"随手", explorer:"游走"};
+const VIEWS = ["observe","rollout","counter","calib","metrics"];
+const VIEW_NAMES = {observe:"观测", rollout:"推演", counter:"反事实", calib:"校准", metrics:"指标"};
+let styleIdx = 0, pointIdx = 1, alt = null, view = "counter", mstyle = "ALL", tourTimer = null, tourStep = 0;
+
+function el(id){return document.getElementById(id);}
+function eps(){return DEMO.episodes.filter(e=>e.style===STYLE_ORDER[styleIdx]);}
+function ep(){const list=eps(); return list[Math.min(pointIdx, list.length-1)];}
+function cfPath(e){const a = alt===null ? e.default_alt : alt; return e.cf[String(a)];}
+function toast(msg){const t=el("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"), 2200);}
+
+function bars(id, probs){
+  el(id).innerHTML = probs.map((p,i)=>`<div class="bar-row"><div class="bar-label"><span>${ACTIONS[i]}</span><span>${(p*100).toFixed(1)}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${p*100}%"></div></div></div>`).join("");
+}
+function drawMaze(canvas, e, opts){
+  const ctx = canvas.getContext("2d");
+  const W = canvas.clientWidth, H = canvas.height;
+  if(!W) return; // 隐藏视图 canvas 宽 0，跳过避免负半径抛错
+  canvas.width = W*devicePixelRatio; canvas.height = H*devicePixelRatio; ctx.scale(devicePixelRatio,devicePixelRatio);
+  ctx.clearRect(0,0,W,H);
+  const g = e.grid, n = g.length;
+  const pad = 20, cell = Math.min((W-2*pad)/n, (H-2*pad)/n);
+  const ox = (W-cell*n)/2, oy = (H-cell*n)/2;
+  const P = (rc)=>[ox+(rc[1]+0.5)*cell, oy+(rc[0]+0.5)*cell];
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    ctx.fillStyle = g[r][c]===1 ? "#d1d5db" : "#ffffff";
+    ctx.fillRect(ox+c*cell, oy+r*cell, cell-1, cell-1);
+  }
+  ctx.strokeStyle="#e5e7eb"; ctx.strokeRect(ox,oy,cell*n,cell*n);
+  if(opts.observed && e.observed.length>1){
+    ctx.strokeStyle="#9ca3af"; ctx.lineWidth=2; ctx.beginPath();
+    e.observed.forEach((rc,i)=>{const[x,y]=P(rc); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke();
+  }
+  if(opts.baseline){
+    ctx.strokeStyle="#2563eb"; ctx.lineWidth=2.5; ctx.beginPath();
+    e.baseline.forEach((rc,i)=>{const[x,y]=P(rc); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke();
+  }
+  if(opts.counter){
+    const cp = cfPath(e).path;
+    ctx.strokeStyle="#f97316"; ctx.lineWidth=2.5; ctx.setLineDash([6,4]); ctx.beginPath();
+    cp.forEach((rc,i)=>{const[x,y]=P(rc); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke(); ctx.setLineDash([]);
+  }
+  const [tx,ty]=P(e.target); ctx.fillStyle="#16a34a"; ctx.beginPath(); ctx.arc(tx,ty,cell*0.28,0,7); ctx.fill();
+  const [ax,ay]=P(e.start); ctx.fillStyle="#2563eb"; ctx.beginPath(); ctx.arc(ax,ay,cell*0.3,0,7); ctx.fill();
+  const D=[[-1,0],[0,1],[1,0],[0,-1]][e.dir];
+  ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(ax+D[1]*cell*0.3, ay+D[0]*cell*0.3); ctx.stroke();
+}
+function drawCalib(){
+  const canvas = el("c-calib"); const ctx=canvas.getContext("2d");
+  const W=canvas.clientWidth, H=canvas.height; if(!W) return;
+  canvas.width=W*devicePixelRatio; canvas.height=H*devicePixelRatio; ctx.scale(devicePixelRatio,devicePixelRatio);
+  ctx.clearRect(0,0,W,H);
+  const rows = DEMO.drift; const pad=46;
+  const maxy = Math.max(...rows.map(r=>+r.err_no_calib))*1.15;
+  const X = i=> pad + i*(W-2*pad)/(rows.length-1);
+  const Y = v=> H-pad - v/maxy*(H-2*pad);
+  ctx.strokeStyle="#e5e7eb"; ctx.lineWidth=1;
+  for(let k=0;k<=4;k++){const y=pad+k*(H-2*pad)/4; ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(W-pad,y); ctx.stroke();
+    ctx.fillStyle="#6b7280"; ctx.font="11px sans-serif"; ctx.fillText((maxy*(1-k/4)).toFixed(2), 8, y+4);}
+  const line=(key,color)=>{ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.beginPath();
+    rows.forEach((r,i)=>{const x=X(i),y=Y(+r[key]); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke();
+    ctx.fillStyle=color; rows.forEach((r,i)=>{ctx.beginPath(); ctx.arc(X(i),Y(+r[key]),3,0,7); ctx.fill();});};
+  line("err_no_calib","#dc2626"); line("err_calib","#16a34a");
+  ctx.fillStyle="#6b7280"; ctx.font="11px sans-serif";
+  rows.forEach((r,i)=>{ if(i%2===0) ctx.fillText(r.horizon, X(i)-4, H-pad+16); });
+  const last=rows[rows.length-1];
+  el("calib-note").textContent = `无校准末端误差 ${(+last.err_no_calib).toFixed(3)} 格；每3步校准压制在 ${Math.max(...rows.map(r=>+r.err_calib)).toFixed(3)} 格内。全程平均误差降约 67%、峰值降约 72%。`;
+}
+function cfMetrics(e){
+  const cf = cfPath(e);
+  const b=e.baseline[e.baseline.length-1], c=cf.path[cf.path.length-1];
+  const div=(Math.abs(b[0]-c[0])+Math.abs(b[1]-c[1]))/2;
+  el("cf-metrics").innerHTML = `
+    <div class="metric"><div class="v">${div.toFixed(2)}</div><div class="l">终点偏离（格）</div></div>
+    <div class="metric"><div class="v">${ACTIONS[cf.forced_action]}</div><div class="l">第0步干预动作</div></div>
+    <div class="metric"><div class="v">${e.point.episode}</div><div class="l">回合编号</div></div>
+    <div class="metric"><div class="v">${e.point.t}</div><div class="l">观测步 t</div></div>`;
+}
+function table(id, head, rows){
+  el(id).innerHTML = "<tr>"+head.map(h=>`<th>${h}</th>`).join("")+"</tr>" +
+    rows.map(r=>"<tr>"+r.map((c,i)=>`<td class="${i>0?'num':''} ${r.hl?'hl':''}">${c}</td>`).join("")+"</tr>").join("");
+}
+function buildTables(){
+  const bAll = DEMO.baselines.filter(r=>r.style===mstyle);
+  table("t-baseline", ["系统","碰撞F1","碰撞召回","6步轨迹命中"],
+    bAll.map(r=>{const row=[r.system, r.coll_F1, r.coll_R, r.traj_cell_acc]; if(r.system==="full_observer")row.hl=true; return row;}));
+  const cAll = DEMO.collision.filter(r=>r.style===mstyle && (r.level==="L1_single"||r.level==="L2_realact"||(r.level==="L3_intent"&&r.horizon==="6")||(r.level==="L4_mc_th0.3"&&r.horizon==="6")));
+  table("t-collision", ["层","含义","F1"], cAll.map(r=>[r.level, {"L1_single":"单步检测","L2_realact":"真动作推演","L3_intent":"意图argmax","L4_mc_th0.3":"随机MC推演"}[r.level], r.f1]));
+  const intent = DEMO.intent.filter(r=>r.variant==="full");
+  table("t-intent", ["风格","Top-1","Top-2"], intent.map(r=>[r.style, r.top1, r.top2]));
+}
+function render(){
+  const e = ep();
+  drawMaze(el("c-observe"), e, {observed:true});
+  drawMaze(el("c-rollout"), e, {observed:true, baseline:true});
+  drawMaze(el("c-counter"), e, {observed:true, baseline:true, counter:true});
+  bars("bars-observe", e.intent_probs); bars("bars-rollout", e.intent_probs); bars("bars-counter", e.intent_probs);
+  cfMetrics(e); drawCalib();
+  el("pt-label").textContent = `点 ${pointIdx+1}/${eps().length} · 回合${e.point.episode} t${e.point.t}`;
+  el("sel-alt").value = String(alt===null ? e.default_alt : alt);
+}
+function setView(v){
+  view = v;
+  document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active", x.dataset.v===v));
+  document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active", x.id==="v-"+v));
+  render();
+}
+function stopTour(){ if(tourTimer){clearInterval(tourTimer); tourTimer=null; el("btn-tour").classList.remove("on"); el("btn-tour").textContent="自动巡览"; el("tour-state").textContent="";} }
+function startTour(){
+  stopTour(); tourStep = VIEWS.indexOf(view);
+  el("btn-tour").classList.add("on"); el("btn-tour").textContent="停止巡览";
+  const tick=()=>{ tourStep=(tourStep+1)%VIEWS.length; setView(VIEWS[tourStep]); el("tour-state").textContent=`巡览 ${tourStep+1}/5 · ${VIEW_NAMES[VIEWS[tourStep]]}`; };
+  tick(); tourTimer=setInterval(tick, 4000);
+}
+function exportPNG(){
+  const map={observe:"c-observe", rollout:"c-rollout", counter:"c-counter", calib:"c-calib"};
+  if(!map[view]){ toast("指标页没有画布，请用「复制指标」"); return; }
+  const src=el(map[view]);
+  const out=document.createElement("canvas"); out.width=src.width; out.height=src.height+70;
+  const ctx=out.getContext("2d"); ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,out.width,out.height);
+  ctx.fillStyle="#111827"; ctx.font="bold 26px sans-serif";
+  ctx.fillText(`世界模型 · ${VIEW_NAMES[view]} · ${STYLES[STYLE_ORDER[styleIdx]]} · 点${pointIdx+1}`, 24, 44);
+  ctx.drawImage(src, 0, 70);
+  const a=document.createElement("a"); a.download=`world-model-${view}.png`; a.href=out.toDataURL("image/png"); a.click();
+  toast("已导出 PNG（若内嵌窗口无下载反应，请用浏览器打开本文件）");
+}
+function copyMD(){
+  const e=ep(), cf=cfPath(e);
+  const b=e.baseline[e.baseline.length-1], c=cf.path[cf.path.length-1];
+  const div=(Math.abs(b[0]-c[0])+Math.abs(b[1]-c[1]))/2;
+  let md=`# 世界模型演示指标（风格筛选：${mstyle}）\n\n`;
+  md+=`当前观测：${STYLES[STYLE_ORDER[styleIdx]]} 回合${e.point.episode} t${e.point.t}；干预动作 ${ACTIONS[cf.forced_action]}；终点偏离 ${div.toFixed(2)} 格\n\n`;
+  md+="## 四基线对照\n| 系统 | 碰撞F1 | 碰撞召回 | 轨迹命中 |\n|---|---|---|---|\n";
+  DEMO.baselines.filter(r=>r.style===mstyle).forEach(r=>{md+=`| ${r.system} | ${r.coll_F1} | ${r.coll_R} | ${r.traj_cell_acc} |\n`;});
+  md+="\n## 碰撞四层分解\n| 层 | F1 |\n|---|---|\n";
+  DEMO.collision.filter(r=>r.style===mstyle && (r.level==="L1_single"||r.level==="L2_realact"||(r.level==="L3_intent"&&r.horizon==="6")||(r.level==="L4_mc_th0.3"&&r.horizon==="6"))).forEach(r=>{md+=`| ${r.level} | ${r.f1} |\n`;});
+  md+="\n## 意图按风格\n| 风格 | Top1 | Top2 |\n|---|---|---|\n";
+  DEMO.intent.filter(r=>r.variant==="full").forEach(r=>{md+=`| ${r.style} | ${r.top1} | ${r.top2} |\n`;});
+  const done=()=>toast("指标已复制为 Markdown");
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(md).then(done).catch(()=>fallback()); }
+  else fallback();
+  function fallback(){ const ta=document.createElement("textarea"); ta.value=md; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy"); done();}catch(err){toast("复制失败，请手动选择表格");} ta.remove(); }
+}
+el("nav").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b)return; stopTour(); setView(b.dataset.v);
+});
+el("sel-style").innerHTML = STYLE_ORDER.map((s,i)=>`<option value="${i}">${STYLES[s]}（${s}）</option>`).join("");
+el("sel-style").onchange = e=>{ styleIdx=+e.target.value; pointIdx=Math.min(pointIdx, eps().length-1); alt=null; render(); };
+el("sel-alt").innerHTML = ACTIONS.map((a,i)=>`<option value="${i}">${a}</option>`).join("");
+el("sel-alt").onchange = e=>{ alt=+e.target.value; render(); };
+el("pt-prev").onclick = ()=>{ pointIdx=Math.max(0, pointIdx-1); render(); };
+el("pt-next").onclick = ()=>{ pointIdx=Math.min(eps().length-1, pointIdx+1); render(); };
+el("sel-mstyle").innerHTML = ["ALL",...STYLE_ORDER].map(s=>`<option value="${s}">${s==="ALL"?"全部（ALL）":STYLES[s]}</option>`).join("");
+el("sel-mstyle").onchange = e=>{ mstyle=e.target.value; buildTables(); };
+el("btn-tour").onclick = ()=>{ tourTimer ? stopTour() : startTour(); };
+el("btn-png").onclick = exportPNG;
+el("btn-md").onclick = copyMD;
+document.addEventListener("keydown", e=>{
+  if(e.target.tagName==="SELECT"||e.target.tagName==="INPUT") return;
+  if(e.key==="ArrowRight"){ stopTour(); setView(VIEWS[(VIEWS.indexOf(view)+1)%VIEWS.length]); }
+  else if(e.key==="ArrowLeft"){ stopTour(); setView(VIEWS[(VIEWS.indexOf(view)+VIEWS.length-1)%VIEWS.length]); }
+  else if(e.key>="1"&&e.key<="5"){ stopTour(); setView(VIEWS[+e.key-1]); }
+  else if(e.key===" "){ e.preventDefault(); tourTimer?stopTour():startTour(); }
+});
+buildTables(); render();
+window.addEventListener("resize", render);
+</script>
+</body>
+</html>

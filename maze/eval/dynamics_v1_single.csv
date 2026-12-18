@@ -1,0 +1,6 @@
+style,n,pos_acc,delta_mse,coll_acc,dir_acc
+shortest,245,1.0,3e-05,1.0,1.0
+greedy,975,1.0,3e-05,1.0,1.0
+careless,379,1.0,3e-05,1.0,1.0
+explorer,1076,1.0,4e-05,1.0,1.0
+ALL,2675,1.0,3e-05,1.0,1.0

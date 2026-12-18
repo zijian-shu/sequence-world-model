@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+.publish_tmp/
+.tmp-tool-results/
+.venv/
+venv/

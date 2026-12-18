@@ -1,0 +1,6 @@
+split,style,full_top1,full_top2,nohist_top1,nohist_top2
+test_v2,scripted,0.9784,1.0,0.7626,0.9496
+test_v2,greedy,0.8171,1.0,0.8293,0.8537
+test_v2,careless,0.7651,0.8456,0.6174,0.8255
+test_v2,noisy,0.4101,0.5622,0.3594,0.5253
+test_v2,ALL,0.6917,0.799,0.586,0.7479

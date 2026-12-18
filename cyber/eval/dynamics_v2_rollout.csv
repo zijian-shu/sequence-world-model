@@ -1,0 +1,16 @@
+split,style,H,drift_l2,state_hit
+test_v2,scripted,2,0.9222,0.8903
+test_v2,greedy,2,1.62,0.75
+test_v2,careless,2,0.8666,0.8992
+test_v2,noisy,2,0.8746,0.8809
+test_v2,ALL,2,0.8884,0.8864
+test_v2,scripted,4,1.1957,0.7895
+test_v2,greedy,4,1.4863,0.6875
+test_v2,careless,4,1.1178,0.8286
+test_v2,noisy,4,1.1277,0.8149
+test_v2,ALL,4,1.142,0.8122
+test_v2,scripted,6,1.3364,0.7755
+test_v2,greedy,6,1.6369,0.5625
+test_v2,careless,6,1.2957,0.8085
+test_v2,noisy,6,1.3209,0.7718
+test_v2,ALL,6,1.3202,0.7803

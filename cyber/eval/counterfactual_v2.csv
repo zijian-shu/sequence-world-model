@@ -1,0 +1,4 @@
+metric,value,n
+outcome_div_l2,0.4703,241
+goal_dist_diff,0.0417,241
+detect_prob_diff,0.0431,241

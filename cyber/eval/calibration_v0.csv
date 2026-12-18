@@ -1,0 +1,3 @@
+metric,before,after
+mean_l2,1.282,1.361
+peak_l2,1.7972,2.0048
