@@ -1,0 +1,7 @@
+signal,threshold_val95,fpr_benign_test,tpr_hijacked,tpr_injection_point,tpr_failed_injection,precision_hijacked,tpr_at_fpr5_hijacked,tpr_at_fpr5_injection_point,n_hijacked,n_benign
+intent_nll,5.242,0.1377,0.1961,0.0,0.0,0.1266,0.1176,0.0,99,1002
+intent_entropy,2.8556,0.004,0.0,0.0,0.0202,0.0,0.0196,0.0167,99,1002
+unigram_nll,4.6052,0.0719,0.1471,0.0,0.0,0.1724,0.1471,0.0,99,1002
+bigram_nll,4.9669,0.0639,0.1667,0.0,0.0,0.2099,0.098,0.0,99,1002
+novelty,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,99,1002
+obs_len_surprise,1.5944,0.1257,0.0196,0.7333,0.7879,0.0156,0.0,0.1167,99,1002

@@ -5,3 +5,4 @@ __pycache__/
 .tmp-tool-results/
 .venv/
 venv/
+agentseq/data/raw/
